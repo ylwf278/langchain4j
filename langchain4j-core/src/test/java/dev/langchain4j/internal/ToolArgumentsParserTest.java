@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.langchain4j.exception.ToolArgumentsException;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -83,6 +85,27 @@ class ToolArgumentsParserTest {
                 .containsEntry("foo", "bar")
                 .containsEntry("qux", 12)
                 .containsEntry("abc", 1.23);
+    }
+
+    @Test
+    void selected_decimal_arguments_keep_their_original_precision() {
+        String decimal = "0.10000000000000001";
+        Map<String, Object> arguments = ToolArgumentsParser.argumentsAsMap(
+                "{\\\"amount\\\":" + decimal + ",\\\"untyped\\\":" + decimal + "}", Set.of("amount"));
+
+        assertThat(arguments.get("amount"))
+                .isInstanceOf(BigDecimal.class)
+                .isEqualTo(new BigDecimal(decimal));
+        assertThat(arguments.get("untyped")).isInstanceOf(Double.class);
+    }
+
+    @Test
+    void selected_decimal_arguments_are_preserved_in_lenient_quoted_json() {
+        String decimal = "0.10000000000000001";
+        Map<String, Object> arguments = ToolArgumentsParser.argumentsAsMap(
+                "\\\"{\\\\\\\"amount\\\\\\\":" + decimal + "}\\\"", Set.of("amount"));
+
+        assertThat(arguments.get("amount")).isEqualTo(new BigDecimal(decimal));
     }
 
     @Test
