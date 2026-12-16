@@ -35,11 +35,13 @@ import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -298,7 +300,8 @@ public class DefaultToolExecutor implements ToolExecutor {
 
     private Object[] prepareArguments(ToolExecutionRequest toolExecutionRequest, InvocationContext context) {
         try {
-            Map<String, Object> argumentsMap = argumentsAsMap(toolExecutionRequest.arguments());
+            Map<String, Object> argumentsMap =
+                    argumentsAsMap(toolExecutionRequest.arguments(), bigDecimalArgumentNames());
             return prepareArguments(originalMethod, toolExecutionRequest.name(), argumentsMap, context);
         } catch (Exception e) {
             if (wrapToolArgumentsExceptions) {
@@ -307,6 +310,26 @@ public class DefaultToolExecutor implements ToolExecutor {
                 throw e;
             }
         }
+    }
+
+    private Set<String> bigDecimalArgumentNames() {
+        Set<String> names = new HashSet<>();
+        for (Parameter parameter : originalMethod.getParameters()) {
+            if (parameter.getType() == BigDecimal.class
+                    || (parameter.getType() == Optional.class
+                            && isOptionalBigDecimal(parameter.getParameterizedType()))) {
+                names.add(getName(parameter));
+            }
+        }
+        return names;
+    }
+
+    private static boolean isOptionalBigDecimal(Type parameterType) {
+        if (parameterType instanceof ParameterizedType parameterizedType) {
+            Type[] typeArguments = parameterizedType.getActualTypeArguments();
+            return typeArguments.length == 1 && typeArguments[0] == BigDecimal.class;
+        }
+        return false;
     }
 
     private ToolExecutionResult toToolExecutionResult(Object result, Class<?> declaredReturnType) {
