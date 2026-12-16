@@ -1,10 +1,11 @@
 package dev.langchain4j.internal;
 
+import static dev.langchain4j.internal.Utils.isNullOrEmpty;
+import static java.util.function.Predicate.not;
+
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
-import static dev.langchain4j.internal.Utils.isNullOrEmpty;
-import static java.util.function.Predicate.not;
 
 import dev.langchain4j.Internal;
 import dev.langchain4j.exception.ToolArgumentsException;
