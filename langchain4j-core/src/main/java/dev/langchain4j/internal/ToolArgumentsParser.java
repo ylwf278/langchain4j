@@ -115,8 +115,13 @@ public class ToolArgumentsParser {
                 }
                 String fieldName = parser.currentName();
                 JsonToken valueToken = parser.nextToken();
-                if (decimalArgumentNames.contains(fieldName) && valueToken == JsonToken.VALUE_NUMBER_FLOAT) {
-                    exactDecimals.put(fieldName, parser.getDecimalValue());
+                if (decimalArgumentNames.contains(fieldName)) {
+                    if (valueToken == JsonToken.VALUE_NUMBER_FLOAT) {
+                        exactDecimals.put(fieldName, parser.getDecimalValue());
+                    } else {
+                        exactDecimals.remove(fieldName);
+                        parser.skipChildren();
+                    }
                 } else {
                     parser.skipChildren();
                 }
