@@ -368,7 +368,7 @@ class DefaultToolExecutorTest implements WithAssertions {
         ToolExecutionRequest request = ToolExecutionRequest.builder()
                 .id("1")
                 .name("echo")
-                .arguments("{\\\"amount\\\":" + decimal + "}")
+                .arguments("{\"amount\":" + decimal + "}")
                 .build();
         DefaultToolExecutor executor =
                 new DefaultToolExecutor(tool, DecimalTool.class.getDeclaredMethod("echo", BigDecimal.class));
@@ -384,7 +384,7 @@ class DefaultToolExecutorTest implements WithAssertions {
         ToolExecutionRequest request = ToolExecutionRequest.builder()
                 .id("1")
                 .name("echoOptional")
-                .arguments("{\\\"amount\\\":" + decimal + "}")
+                .arguments("{\"amount\":" + decimal + "}")
                 .build();
         DefaultToolExecutor executor = new DefaultToolExecutor(
                 tool, DecimalTool.class.getDeclaredMethod("echoOptional", Optional.class));
@@ -398,7 +398,7 @@ class DefaultToolExecutorTest implements WithAssertions {
         ToolExecutionRequest doubleRequest = ToolExecutionRequest.builder()
                 .id("1")
                 .name("echoDouble")
-                .arguments("{\\\"amount\\\":0.10000000000000001}")
+                .arguments("{\"amount\":0.10000000000000001}")
                 .build();
         DefaultToolExecutor doubleExecutor =
                 new DefaultToolExecutor(tool, DecimalTool.class.getDeclaredMethod("echoDouble", Double.class));
@@ -407,7 +407,7 @@ class DefaultToolExecutorTest implements WithAssertions {
         ToolExecutionRequest mapRequest = ToolExecutionRequest.builder()
                 .id("2")
                 .name("echoUntyped")
-                .arguments("{\\\"values\\\":{\\\"amount\\\":0.10000000000000001}}")
+                .arguments("{\"values\":{\"amount\":0.10000000000000001}}")
                 .build();
         DefaultToolExecutor mapExecutor = new DefaultToolExecutor(
                 tool, DecimalTool.class.getDeclaredMethod("echoUntyped", Map.class));
