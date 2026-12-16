@@ -91,7 +91,7 @@ class ToolArgumentsParserTest {
     void selected_decimal_arguments_keep_their_original_precision() {
         String decimal = "0.10000000000000001";
         Map<String, Object> arguments = ToolArgumentsParser.argumentsAsMap(
-                "{\\\"amount\\\":" + decimal + ",\\\"untyped\\\":" + decimal + "}", Set.of("amount"));
+                "{\"amount\":" + decimal + ",\"untyped\":" + decimal + "}", Set.of("amount"));
 
         assertThat(arguments.get("amount"))
                 .isInstanceOf(BigDecimal.class)
@@ -103,7 +103,7 @@ class ToolArgumentsParserTest {
     void selected_decimal_arguments_are_preserved_in_lenient_quoted_json() {
         String decimal = "0.10000000000000001";
         Map<String, Object> arguments = ToolArgumentsParser.argumentsAsMap(
-                "\\\"{\\\\\\\"amount\\\\\\\":" + decimal + "}\\\"", Set.of("amount"));
+                "\"{\\\"amount\\\":" + decimal + "}\"", Set.of("amount"));
 
         assertThat(arguments.get("amount")).isEqualTo(new BigDecimal(decimal));
     }
