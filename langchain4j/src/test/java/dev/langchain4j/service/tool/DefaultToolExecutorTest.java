@@ -338,6 +338,82 @@ class DefaultToolExecutorTest implements WithAssertions {
                 .withMessageContaining("has non-integer value");
     }
 
+    private static class DecimalTool {
+
+        @Tool
+        public String echo(BigDecimal amount) {
+            return amount.toPlainString();
+        }
+
+        @Tool
+        public String echoOptional(Optional<BigDecimal> amount) {
+            return amount.map(BigDecimal::toPlainString).orElse("empty");
+        }
+
+        @Tool
+        public String echoDouble(Double amount) {
+            return amount.toString();
+        }
+
+        @Tool
+        public String echoUntyped(Map<String, Object> values) {
+            return values.get("amount").getClass().getName();
+        }
+    }
+
+    @Test
+    void should_preserve_unquoted_decimal_precision_for_big_decimal_tool_parameter() throws NoSuchMethodException {
+        String decimal = "0.10000000000000001";
+        DecimalTool tool = new DecimalTool();
+        ToolExecutionRequest request = ToolExecutionRequest.builder()
+                .id("1")
+                .name("echo")
+                .arguments("{\\\"amount\\\":" + decimal + "}")
+                .build();
+        DefaultToolExecutor executor =
+                new DefaultToolExecutor(tool, DecimalTool.class.getDeclaredMethod("echo", BigDecimal.class));
+
+        assertThat(executor.execute(request, "DEFAULT")).isEqualTo(decimal);
+    }
+
+    @Test
+    void should_preserve_unquoted_decimal_precision_for_optional_big_decimal_tool_parameter()
+            throws NoSuchMethodException {
+        String decimal = "0.10000000000000001";
+        DecimalTool tool = new DecimalTool();
+        ToolExecutionRequest request = ToolExecutionRequest.builder()
+                .id("1")
+                .name("echoOptional")
+                .arguments("{\\\"amount\\\":" + decimal + "}")
+                .build();
+        DefaultToolExecutor executor = new DefaultToolExecutor(
+                tool, DecimalTool.class.getDeclaredMethod("echoOptional", Optional.class));
+
+        assertThat(executor.execute(request, "DEFAULT")).isEqualTo(decimal);
+    }
+
+    @Test
+    void should_keep_double_and_untyped_tool_arguments_as_double() throws NoSuchMethodException {
+        DecimalTool tool = new DecimalTool();
+        ToolExecutionRequest doubleRequest = ToolExecutionRequest.builder()
+                .id("1")
+                .name("echoDouble")
+                .arguments("{\\\"amount\\\":0.10000000000000001}")
+                .build();
+        DefaultToolExecutor doubleExecutor =
+                new DefaultToolExecutor(tool, DecimalTool.class.getDeclaredMethod("echoDouble", Double.class));
+        assertThat(doubleExecutor.execute(doubleRequest, "DEFAULT")).isEqualTo("0.1");
+
+        ToolExecutionRequest mapRequest = ToolExecutionRequest.builder()
+                .id("2")
+                .name("echoUntyped")
+                .arguments("{\\\"values\\\":{\\\"amount\\\":0.10000000000000001}}")
+                .build();
+        DefaultToolExecutor mapExecutor = new DefaultToolExecutor(
+                tool, DecimalTool.class.getDeclaredMethod("echoUntyped", Map.class));
+        assertThat(mapExecutor.execute(mapRequest, "DEFAULT")).isEqualTo(Double.class.getName());
+    }
+
     private static class TestTool {
 
         @Tool
