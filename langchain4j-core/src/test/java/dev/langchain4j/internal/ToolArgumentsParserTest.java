@@ -100,6 +100,14 @@ class ToolArgumentsParserTest {
     }
 
     @Test
+    void selected_decimal_arguments_follow_last_duplicate_property() {
+        String arguments = "{\"amount\":0.10000000000000001,\"amount\":\"0.2\"}";
+
+        assertThat(ToolArgumentsParser.argumentsAsMap(arguments, Set.of("amount")))
+                .containsEntry("amount", "0.2");
+    }
+
+    @Test
     void selected_decimal_arguments_are_preserved_in_lenient_quoted_json() {
         String decimal = "0.10000000000000001";
         Map<String, Object> arguments = ToolArgumentsParser.argumentsAsMap(
