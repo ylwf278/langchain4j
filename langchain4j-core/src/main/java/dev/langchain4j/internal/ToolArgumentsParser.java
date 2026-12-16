@@ -6,7 +6,6 @@ import static java.util.function.Predicate.not;
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
-
 import dev.langchain4j.Internal;
 import dev.langchain4j.exception.ToolArgumentsException;
 import java.io.IOException;
