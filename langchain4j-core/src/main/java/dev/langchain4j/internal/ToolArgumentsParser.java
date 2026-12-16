@@ -1,16 +1,22 @@
 package dev.langchain4j.internal;
 
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
 import static dev.langchain4j.internal.Utils.isNullOrEmpty;
 import static java.util.function.Predicate.not;
 
 import dev.langchain4j.Internal;
 import dev.langchain4j.exception.ToolArgumentsException;
+import java.io.IOException;
 import java.lang.reflect.Type;
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -27,6 +33,11 @@ public class ToolArgumentsParser {
     private static final Pattern TRAILING_COMMA_PATTERN = Pattern.compile(",(\\s*[}\\]])");
     private static final Pattern LEADING_TRAILING_QUOTE_PATTERN = Pattern.compile("^\"|\"$");
     private static final Pattern ESCAPED_QUOTE_PATTERN = Pattern.compile("\\\\\"");
+
+    private static final JsonFactory DECIMAL_ARGUMENTS_JSON_FACTORY = new JsonFactory()
+            .enable(JsonParser.Feature.ALLOW_COMMENTS)
+            .enable(JsonParser.Feature.ALLOW_TRAILING_COMMA)
+            .enable(JsonParser.Feature.ALLOW_SINGLE_QUOTES);
 
     private static final Type MAP_TYPE = Types.parameterized(Map.class, String.class, Object.class);
 
@@ -47,6 +58,73 @@ public class ToolArgumentsParser {
                 .filter(not(Utils::isNullOrBlank))
                 .map(ToolArgumentsParser::parseLeniently)
                 .orElseGet(Map::of);
+    }
+
+    /**
+     * Converts JSON arguments to a map while retaining the original decimal tokens for selected parameters.
+     *
+     * <p>Untyped arguments continue to use the configured JSON codec's normal number types. Only the named,
+     * top-level arguments are replaced with {@link BigDecimal} values when their JSON values are decimal numbers.
+     * This is used by {@code DefaultToolExecutor} for parameters declared as {@code BigDecimal}.
+     *
+     * @param arguments JSON string
+     * @param decimalArgumentNames names of parameters that require exact decimal parsing
+     * @return the parsed map (mutable, unless it is empty), never {@code null}
+     */
+    public static Map<String, Object> argumentsAsMap(
+            @Nullable String arguments, Set<String> decimalArgumentNames) {
+        Map<String, Object> parsed = argumentsAsMap(arguments);
+        if (parsed.isEmpty() || decimalArgumentNames.isEmpty()) {
+            return parsed;
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>(parsed);
+        Map<String, BigDecimal> exactDecimals = parseSelectedDecimals(arguments, decimalArgumentNames);
+        result.putAll(exactDecimals);
+        return result;
+    }
+
+    private static Map<String, BigDecimal> parseSelectedDecimals(
+            @Nullable String arguments, Set<String> decimalArgumentNames) {
+        if (arguments == null || arguments.isBlank() || decimalArgumentNames.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<String, BigDecimal> exactDecimals = parseSelectedDecimalsFromJson(arguments, decimalArgumentNames);
+        if (exactDecimals != null) {
+            return exactDecimals;
+        }
+
+        String normalized = removeTrailingComma(normalizeJsonString(arguments));
+        exactDecimals = parseSelectedDecimalsFromJson(normalized, decimalArgumentNames);
+        return exactDecimals != null ? exactDecimals : Map.of();
+    }
+
+    private static @Nullable Map<String, BigDecimal> parseSelectedDecimalsFromJson(
+            String json, Set<String> decimalArgumentNames) {
+        Map<String, BigDecimal> exactDecimals = new LinkedHashMap<>();
+        try (JsonParser parser = DECIMAL_ARGUMENTS_JSON_FACTORY.createParser(json)) {
+            if (parser.nextToken() != JsonToken.START_OBJECT) {
+                return null;
+            }
+
+            JsonToken token;
+            while ((token = parser.nextToken()) != null && token != JsonToken.END_OBJECT) {
+                if (token != JsonToken.FIELD_NAME) {
+                    return null;
+                }
+                String fieldName = parser.currentName();
+                JsonToken valueToken = parser.nextToken();
+                if (decimalArgumentNames.contains(fieldName) && valueToken == JsonToken.VALUE_NUMBER_FLOAT) {
+                    exactDecimals.put(fieldName, parser.getDecimalValue());
+                } else {
+                    parser.skipChildren();
+                }
+            }
+            return exactDecimals;
+        } catch (IOException ignored) {
+            return null;
+        }
     }
 
     /**
